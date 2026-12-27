@@ -76,6 +76,8 @@
    - Removed the broken DockerHub/GoReleaser `release` job from [.github/workflows/ci.yaml](file:///Users/mehul/projects/filebrowser/.github/workflows/ci.yaml).
    - Updated [README.md](file:///Users/mehul/projects/filebrowser/README.md), [docs/README.md](file:///Users/mehul/projects/filebrowser/docs/README.md), [CONTRIBUTING.md](file:///Users/mehul/projects/filebrowser/CONTRIBUTING.md), [SECURITY.md](file:///Users/mehul/projects/filebrowser/SECURITY.md), [compose.yaml](file:///Users/mehul/projects/filebrowser/compose.yaml), and `.github/` issue/PR templates (removed upstream archive notices, enabled blank issues, added bug/feature templates and Pi platform selector).
    - Enabled GitHub Issues, updated repo description, and added topics (`filebrowser`, `raspberry-pi`, `docker`, `arm64`, `armv7`, `golang`, `vue`, `self-hosted`).
+5. **Removed Upstream Sunset/Archive Banners**
+   - Removed the admin-only `"File Browser is being archived"` card from [frontend/src/views/Settings.vue](file:///Users/mehul/projects/filebrowser/frontend/src/views/Settings.vue) and the startup `"NOTICE: File Browser is being wound down"` log lines from [cmd/root.go](file:///Users/mehul/projects/filebrowser/cmd/root.go).
 
 ---
 
