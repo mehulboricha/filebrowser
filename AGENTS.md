@@ -1,0 +1,104 @@
+# AGENTS.md — Personal `filebrowser` Fork Maintenance Guide & Reconstruction Log
+
+> **Auto-Update Rule for Agents:** Whenever you make changes, port patches, bump dependencies, modify Docker/CI files, or publish releases in this repository, **update this `AGENTS.md`** (the Changelog and Current State sections) before finishing your task so this file always reflects the exact state of the project.
+
+---
+
+## 1. Project Identity & Remotes
+
+- **Fork (`origin`):** `https://github.com/mehulboricha/filebrowser.git` (default branch: `master`)
+- **Upstream (`upstream`, archived 2026-09-01):** `https://github.com/filebrowser/filebrowser.git` (base commit: `833d9088`, release `v2.63.23`)
+- **Reference Fork (`hostinger`):** `https://github.com/hostinger/filebrowser.git` (reference only for security dependency bumps and surgical bug fixes — **never blind-merge**)
+- **Container Registry:** `ghcr.io/mehulboricha/filebrowser:latest`
+
+---
+
+## 2. Deployment Context & Hard Constraints
+
+- **Target Hardware & Architectures:**
+  - **Raspberry Pi 4:** `linux/arm64` (`GOOS=linux GOARCH=arm64 CGO_ENABLED=0`)
+  - **Raspberry Pi 2:** `linux/arm/v7` (`GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0`)
+- **Runtime:** Docker (`busybox:1.37.0-musl` + `tini` + `ca-certificates`), running as **non-root UID/GID `1000:1000`** (`USER user`), started on demand.
+- **Backward Compatibility:**
+  - Must remain 100% compatible with existing BoltDB (`filebrowser.db`) schemas, existing CLI flags, `FB_*` environment variables, and bind-mounted host directories (`/srv`, `/config`, `/database`, writable by `1000:1000`).
+- **Philosophy:**
+  - Keep it lightweight, fast, and minimal.
+  - **Do not** add new features, UI redesigns, telemetry, or heavy dependencies.
+  - Only apply surgical bug fixes, build/CI fixes, and security dependency patches.
+
+---
+
+## 3. Architecture & Build Files
+
+- **[Dockerfile](file:///Users/mehul/projects/filebrowser/Dockerfile):** Upstream runtime Dockerfile (`alpine:3.23` fetcher + `busybox:1.37.0-musl`, `USER 1000:1000`, `ENTRYPOINT ["tini", "--", "/init.sh"]`). Expects a pre-built `./filebrowser` binary in the build context (used by GoReleaser or manual `docker buildx build`).
+- **[Dockerfile.ghcr](file:///Users/mehul/projects/filebrowser/Dockerfile.ghcr):** Self-contained multi-stage Dockerfile for multi-arch GHCR builds:
+  1. `frontend` (`--platform=$BUILDPLATFORM node:24-alpine`): installs via `pnpm install --frozen-lockfile` and runs `pnpm run build` (outputs `frontend/dist/`).
+  2. `backend` (`--platform=$BUILDPLATFORM golang:1.26-alpine`): copies `frontend/dist` for `//go:embed dist/*` ([frontend/assets.go](file:///Users/mehul/projects/filebrowser/frontend/assets.go)), cross-compiles statically (`CGO_ENABLED=0`, `GOARM=${TARGETVARIANT#v}` for `linux/arm/v7`, `-trimpath -ldflags="-s -w ..."`).
+  3. `fetcher` (`alpine:3.23`): fetches `ca-certificates`, `mailcap`, `tini-static`, `JSON.sh`.
+  4. Final stage (`busybox:1.37.0-musl`): sets up `user` (`1000:1000`), copies binary and `docker/common/` + `docker/alpine/` scripts, configures `HEALTHCHECK` (`/healthcheck.sh`), exposes `80`.
+- **[.github/workflows/docker-ghcr.yml](file:///Users/mehul/projects/filebrowser/.github/workflows/docker-ghcr.yml):** GitHub Actions workflow triggered on `push` to `master`, `v*` tags, and `workflow_dispatch`. Uses `qemu` + `buildx` + `GITHUB_TOKEN` (`packages: write`) to build and push `ghcr.io/mehulboricha/filebrowser` for `linux/arm64,linux/arm/v7`.
+
+---
+
+## 4. What Was Adopted vs. Skipped from `hostinger/filebrowser`
+
+`hostinger/filebrowser` forked around `v2.54.0` (`4f5c0f52`), whereas `upstream/master` reached `v2.63.23` (`833d9088`). Upstream already includes newer security and upload fixes (`e6d70cf2` path canonicalization, `72faf6dd` recursive rule enforcement, `0b925cbc` stalled upload fix).
+
+- **Adopted:**
+  - Go security dependency updates (`hostinger` `#117`, `#118`, `#120`, `#127`)
+  - Frontend security dependency updates and `pnpm.overrides` (`hostinger` `#117`, `#118`, `#120`, `#123`, `#127`)
+- **Skipped (Hostinger-specific / unnecessary):**
+  - `hostinger/` package, `Quota.vue`, `Archive.vue`, `skip_trash` (`6c0a2267`), `hostinger.Archive`/`Unarchive` (`3c5cb224`), `// Hostinger specific` proxy auth logout (`ecd32f70`, `bcbd73b3`), Phrase In-Context Editor (`4f2a7136`), reduced `common-passwords.txt`, disabled disk usage, and altered default file permissions/password length (`4cf12177`, `35afad6d`).
+
+---
+
+## 5. Changelog of Work Done to Date
+
+### 2026-12-27 — Initial Security Hardening & Multi-Arch GHCR Pipeline
+1. **`d50fa22a` — `chore(deps): update vulnerable Go dependencies`**
+   - Updated [go.mod](file:///Users/mehul/projects/filebrowser/go.mod) / [go.sum](file:///Users/mehul/projects/filebrowser/go.sum):
+     - `github.com/andybalholm/brotli` `v1.2.2` → `v1.2.8` (fixes `GO-2026-6888`)
+     - `github.com/klauspost/compress` `v1.19.1` → `v1.20.3` (fixes `GO-2026-6865`)
+     - `golang.org/x/crypto` `v0.54.0` → `v0.60.0`, `golang.org/x/net` `v0.57.0` → `v0.64.0`, `golang.org/x/text` `v0.40.0` → `v0.44.0`, `golang.org/x/sys` `v0.47.0` → `v0.50.0`, `golang.org/x/sync` `v0.22.0` → `v0.25.0`, `golang.org/x/image` `v0.44.0` → `v0.45.0`, `github.com/gorilla/websocket` `v1.5.3` → `v1.5.4-0.20240701034025-d67f41855da4`, `go 1.25.0` → `go 1.26.0`.
+   - Verified with `govulncheck ./...` (`No vulnerabilities found`), `go vet ./...`, and `go test ./...` (all packages passing).
+2. **`e4c1d01b` — `chore(deps): update vulnerable frontend dependencies`**
+   - Updated [frontend/package.json](file:///Users/mehul/projects/filebrowser/frontend/package.json) / [frontend/pnpm-lock.yaml](file:///Users/mehul/projects/filebrowser/frontend/pnpm-lock.yaml):
+     - Direct bumps: `dompurify` `^3.5.1`, `vue-i18n` `^11.4.26`, `vue` `^3.5.44`, `lodash-es` `^4.18.1`.
+     - Added `pnpm.overrides` for `@xmldom/xmldom@<0.8.15`, `lodash@<=4.17.23`, `nanoid@<3.3.18`, `postcss@<=8.5.22`, `source-map-js@>=1.0.0 <1.2.2`, `brace-expansion@>=4.0.0 <5.0.12`, `minimatch@>=7.0.0 <11.0.8`.
+   - Reduced `pnpm audit --prod` advisories from **60** (41 high, 12 moderate, 7 low) to **2** (`csv-parse <7.0.2` moderate — kept on `6.x` to avoid major-version breaking changes; `katex <0.18.2` low).
+   - Verified with `pnpm run build` (`vue-tsc` + `vite build`) and `pnpm run test` (29/29 Vitest tests passing).
+   - Verified `linux/arm64` Docker smoke test as `--user 1000:1000` (`/healthcheck.sh` OK, `HTTP 200`, `filebrowser.db` initialized).
+3. **`6a9404ec` — `ci: add multi-arch GHCR workflow for Pi 2 (arm/v7) and Pi 4 (arm64)`**
+   - Added [Dockerfile.ghcr](file:///Users/mehul/projects/filebrowser/Dockerfile.ghcr) and [.github/workflows/docker-ghcr.yml](file:///Users/mehul/projects/filebrowser/.github/workflows/docker-ghcr.yml).
+   - GitHub Actions run `52131593203` succeeded and published `ghcr.io/mehulboricha/filebrowser:latest` (`sha256:70a0ac747570e13c97407e955d1fe062e5d29538dc739aa3c767d111f9e3e170`) with `linux/arm64` and `linux/arm/v7` manifests.
+
+---
+
+## 6. Local Verification Commands
+
+```bash
+# Go vet, test, and vulnerability scan (via Docker Go 1.26)
+docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine sh -c "go vet ./... && go test ./..."
+docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+# Frontend build, test, and production audit
+cd frontend && pnpm install --frozen-lockfile && pnpm run build && pnpm run test && pnpm audit --prod
+
+# Local multi-stage Docker build test (arm64)
+docker buildx build -f Dockerfile.ghcr --platform linux/arm64 -t filebrowser-ghcr-test:arm64 --load .
+```
+
+---
+
+## 7. Project Recreation Prompt (Disaster Recovery)
+
+If the fork or local setup is ever lost, give an agent the following prompt to recreate it from upstream:
+
+> Recreate my personal `filebrowser` fork (`mehulboricha/filebrowser`) from archived upstream `https://github.com/filebrowser/filebrowser.git` (`v2.63.23`, commit `833d9088`) using `https://github.com/hostinger/filebrowser.git` strictly as a reference for security dependency patches (do NOT merge Hostinger-specific features such as `hostinger/`, `Quota.vue`, `Archive.vue`, `skip_trash`, proxy logout hooks, or altered defaults).
+>
+> Requirements:
+> 1. Target Raspberry Pi 4 (`linux/arm64`) and Raspberry Pi 2 (`linux/arm/v7`) running Docker as non-root `1000:1000`, 100% backward-compatible with `filebrowser.db` (BoltDB), CLI flags, and `FB_*` env vars.
+> 2. Update vulnerable Go modules (`brotli`, `klauspost/compress`, `golang.org/x/*`, `gorilla/websocket`) and verify with `govulncheck ./...`, `go vet ./...`, and `go test ./...`.
+> 3. Update vulnerable frontend dependencies (`dompurify`, `vue-i18n`, `vue`, `lodash-es`) and add `pnpm.overrides` for `@xmldom/xmldom`, `lodash`, `nanoid`, `postcss`, `source-map-js`, `brace-expansion`, `minimatch`; verify with `pnpm run build`, `pnpm run test`, and `pnpm audit --prod`.
+> 4. Create `Dockerfile.ghcr` (multi-stage `node:24-alpine` + `golang:1.26-alpine` cross-compile with `GOARM=${TARGETVARIANT#v}` + `busybox:1.37.0-musl` non-root `1000:1000`) and `.github/workflows/docker-ghcr.yml` to publish `ghcr.io/mehulboricha/filebrowser:latest` for `linux/arm64,linux/arm/v7`.
+> 5. Document everything in `AGENTS.md` and keep it updated on every change.
