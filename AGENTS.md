@@ -6,7 +6,7 @@
 
 ## 1. Project Identity & Remotes
 
-- **Fork (`origin`):** `https://github.com/mehulboricha/filebrowser.git` (default branch: `master`)
+- **Repository (`origin`):** `https://github.com/mehulboricha/filebrowser.git` (default branch: `master`, detached standalone repo — `isFork: false`)
 - **Upstream (`upstream`, archived 2026-09-01):** `https://github.com/filebrowser/filebrowser.git` (base commit: `833d9088`, release `v2.63.23`)
 - **Reference Fork (`hostinger`):** `https://github.com/hostinger/filebrowser.git` (reference only for security dependency bumps and surgical bug fixes — **never blind-merge**)
 - **Container Registry:** `ghcr.io/mehulboricha/filebrowser:latest`
