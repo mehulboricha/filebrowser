@@ -1,6 +1,8 @@
 # AGENTS.md — Personal `filebrowser` Fork Maintenance Guide & Reconstruction Log
 
 > **Auto-Update Rule for Agents:** Whenever you make changes, port patches, bump dependencies, modify Docker/CI files, or publish releases in this repository, **update this `AGENTS.md`** (the Changelog and Current State sections) before finishing your task so this file always reflects the exact state of the project.
+>
+> **Mandatory Pre-Push Docker Test Rule:** Before pushing any code, dependency, or Docker/CI change to `master`, **always build the Docker image locally (`Dockerfile.ghcr`) and run a local container instance** as `1000:1000` (with temporary `/srv`, `/config`, `/database` volumes), verifying `/healthcheck.sh`, `HTTP 200` on `/`, `filebrowser.db` initialization, and clean container logs. Clean up the temporary container, volumes, and test image afterwards.
 
 ---
 
@@ -91,8 +93,13 @@ docker run --rm -v "$PWD":/src -w /src golang:1.26-alpine go run golang.org/x/vu
 # Frontend build, test, and production audit
 cd frontend && pnpm install --frozen-lockfile && pnpm run build && pnpm run test && pnpm audit --prod
 
-# Local multi-stage Docker build test (arm64)
+# Local multi-stage Docker build + container smoke test (mandatory before pushing to master)
 docker buildx build -f Dockerfile.ghcr --platform linux/arm64 -t filebrowser-ghcr-test:arm64 --load .
+docker volume create fb_test_srv && docker volume create fb_test_cfg && docker volume create fb_test_db
+docker run --rm --platform linux/arm64 -v fb_test_srv:/srv -v fb_test_cfg:/config -v fb_test_db:/database busybox:1.37.0-musl chown -R 1000:1000 /srv /config /database
+CID=$(docker run -d --platform linux/arm64 --user 1000:1000 -v fb_test_srv:/srv -v fb_test_cfg:/config -v fb_test_db:/database -p 18080:80 filebrowser-ghcr-test:arm64)
+sleep 2 && docker exec "$CID" /healthcheck.sh && curl -sS -o /dev/null -w "HTTP:%{http_code}\n" http://127.0.0.1:18080/ && docker logs "$CID"
+docker rm -f "$CID" && docker volume rm fb_test_srv fb_test_cfg fb_test_db && docker rmi filebrowser-ghcr-test:arm64
 ```
 
 ---
