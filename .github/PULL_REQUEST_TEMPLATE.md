@@ -2,15 +2,15 @@
 
 <!-- Please explain the changes you made here. -->
 
-## Additional Information
+## Type of Change
 
-<!-- If it is a relatively large or complex change, please add more information to explain what you did, how you did it, if you considered any alternatives, etc. -->
+- [ ] Bug fix
+- [ ] Security / dependency update
+- [ ] Build / CI / documentation update
+- [ ] Other (please describe)
 
 ## Checklist
 
-Before submitting your PR, please indicate which issues are either fixed or closed by this PR. See [GitHub Help: Closing issues using keywords](https://help.github.com/articles/closing-issues-via-commit-messages/).
-
-- [ ] I am aware this project is being **archived on 2026-09-01** and that no further changes will be merged, including bug fixes. See [README](https://github.com/filebrowser/filebrowser/blob/master/README.md)
-- [ ] I am aware that translations MUST be made through [Transifex](https://app.transifex.com/file-browser/file-browser/) and that this PR is NOT a translation update
-- [ ] I am making a PR against the `master` branch.
-- [ ] I am sure File Browser can be successfully built. See [CONTRIBUTING.md](https://github.com/filebrowser/filebrowser/blob/master/CONTRIBUTING.md).
+- [ ] This PR targets the `master` branch.
+- [ ] Go tests (`go vet ./...`, `go test ./...`) and/or frontend checks (`pnpm run build`, `pnpm run test`) pass.
+- [ ] Backward compatibility with existing `filebrowser.db`, CLI flags, and `FB_*` env vars is preserved.

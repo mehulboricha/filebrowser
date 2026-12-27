@@ -1,0 +1,18 @@
+name: Feature / Maintenance Request
+description: Suggest a minimal fix, dependency update, or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the requested change or dependency update. Note that this fork aims to stay minimal and backward-compatible.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why is this needed?
+      description: Explain the use case, bug, or CVE this addresses.
+    validations:
+      required: true

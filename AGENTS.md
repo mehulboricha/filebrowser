@@ -71,6 +71,11 @@
 3. **`6a9404ec` — `ci: add multi-arch GHCR workflow for Pi 2 (arm/v7) and Pi 4 (arm64)`**
    - Added [Dockerfile.ghcr](file:///Users/mehul/projects/filebrowser/Dockerfile.ghcr) and [.github/workflows/docker-ghcr.yml](file:///Users/mehul/projects/filebrowser/.github/workflows/docker-ghcr.yml).
    - GitHub Actions run `52131593203` succeeded and published `ghcr.io/mehulboricha/filebrowser:latest` (`sha256:70a0ac747570e13c97407e955d1fe062e5d29538dc739aa3c767d111f9e3e170`) with `linux/arm64` and `linux/arm/v7` manifests.
+4. **Repo Cleanup, Docs & Community Setup**
+   - Removed unused upstream files: `.claude/`, `.github/CODEOWNERS`, `.github/workflows/lint-pr.yaml`, `transifex.yml`, `.versionrc`, `.goreleaser.yml`, `Dockerfile.s6`, `docker/s6/`.
+   - Removed the broken DockerHub/GoReleaser `release` job from [.github/workflows/ci.yaml](file:///Users/mehul/projects/filebrowser/.github/workflows/ci.yaml).
+   - Updated [README.md](file:///Users/mehul/projects/filebrowser/README.md), [docs/README.md](file:///Users/mehul/projects/filebrowser/docs/README.md), [CONTRIBUTING.md](file:///Users/mehul/projects/filebrowser/CONTRIBUTING.md), [SECURITY.md](file:///Users/mehul/projects/filebrowser/SECURITY.md), [compose.yaml](file:///Users/mehul/projects/filebrowser/compose.yaml), and `.github/` issue/PR templates (removed upstream archive notices, enabled blank issues, added bug/feature templates and Pi platform selector).
+   - Enabled GitHub Issues, updated repo description, and added topics (`filebrowser`, `raspberry-pi`, `docker`, `arm64`, `armv7`, `golang`, `vue`, `self-hosted`).
 
 ---
 

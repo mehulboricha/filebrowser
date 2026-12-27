@@ -1,35 +1,49 @@
-> [!WARNING]
-> 
-> **File Browser is archived on 2026-09-01**. The last planned release has already shipped. There will be no further releases, bug fixes, or security fixes.   
-
 <p align="center">
   <img src="./branding/banner.png" width="550"/>
 </p>
 
-File Browser provides a file managing interface within a specified directory and it can be used to upload, delete, preview and edit your files. It is a **create-your-own-cloud**-kind of software where you can just install it on your server, direct it to a path and access your files through a nice web interface.
+# File Browser
 
-**Background:** [Goodbye File Browser, for Real This Time](https://hacdias.com/2026/07/28/filebrowser/), July 2026.
+A lightweight, actively maintained fork of [`filebrowser/filebrowser`](https://github.com/filebrowser/filebrowser) focused on security dependency updates, bug fixes, and multi-architecture Docker builds for Raspberry Pi (`linux/arm64` and `linux/arm/v7`).
 
-## Security
+File Browser provides a web-based file management interface within a specified directory to upload, delete, preview, share, and edit your files.
 
-Published advisories are listed under [security advisories](https://github.com/filebrowser/filebrowser/security/advisories),
-and reporting instructions are in [SECURITY.md](SECURITY.md). Two known issue classes
-remain unaddressed and will not be fixed:
+## Quick Start (Docker)
 
-- **Command execution, runner, and hooks.** This feature is plagued with vulnerabilities across many published advisories, and would need a full rewrite to be made safe. It is disabled by default; if you re-enable it with `--disable-exec=false`, treat the ability to run commands as equivalent to shell access on the host. Background: [#5199](https://github.com/filebrowser/filebrowser/issues/5199).
-- **Session and JWT handling.** Sessions are self-contained JWTs rather than server-side identifiers, so they cannot be revoked, which means that logout, password changes, and renewal leave previously issued tokens valid until they expire, and the same refresh token can be redeemed repeatedly. Assume a leaked token is valid until expiry. Background: [#5216](https://github.com/filebrowser/filebrowser/issues/5216).
+Pre-built multi-arch images (`linux/arm64` for Raspberry Pi 4 and `linux/arm/v7` for Raspberry Pi 2) are published to GitHub Container Registry and run as non-root `1000:1000`:
 
-If you keep running File Browser, treat it as unmaintained software:
+```bash
+docker pull ghcr.io/mehulboricha/filebrowser:latest
 
-- **Do not expose it directly to the internet.** Put it behind a reverse proxy that terminates TLS and performs its own authentication.
-- **Keep the command runner disabled.** It is off by default, so leave it off. See [#5199](https://github.com/filebrowser/filebrowser/issues/5199) and [`docs/command-execution.md`](docs/command-execution.md).
-- **Run it unprivileged, inside a container**, with only the directory you intend to serve mounted into it.
+mkdir -p srv config database
+chown -R 1000:1000 srv config database
 
-## Documentation
+docker run -d \
+  --name filebrowser \
+  --user 1000:1000 \
+  -p 8080:80 \
+  -v "$PWD/srv:/srv" \
+  -v "$PWD/config:/config" \
+  -v "$PWD/database:/database" \
+  ghcr.io/mehulboricha/filebrowser:latest
+```
 
-Documentation on how to install, configure, and build this project lives in [`docs`](docs) in this repository.
+See [compose.yaml](compose.yaml) for a Docker Compose example.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) documents how to build and develop the project, which remains useful to anyone forking it.
+## Security & Hardening
+
+- **Put it behind a reverse proxy** that terminates TLS if exposed beyond your local network.
+- **Keep command execution disabled** (`--disable-exec=true` is the default).
+- **Run unprivileged in a container** (`1000:1000`) with only the directory you intend to serve mounted into `/srv`.
+- **Stateless JWT sessions:** Issued JWTs remain valid until expiry; use short token lifetimes or proxy auth when needed.
+
+See [SECURITY.md](SECURITY.md) for reporting security issues.
+
+## Documentation & Contributing
+
+- Documentation: [`docs/`](docs/README.md)
+- Building & Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Issues & Pull Requests are welcome! Please open an [issue](https://github.com/mehulboricha/filebrowser/issues) or [pull request](https://github.com/mehulboricha/filebrowser/pulls).
 
 ## License
 
