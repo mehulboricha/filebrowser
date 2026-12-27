@@ -1,8 +1,9 @@
 # AGENTS.md — Personal `filebrowser` Fork Maintenance Guide & Reconstruction Log
 
-> **Auto-Update Rule for Agents:** Whenever you make changes, port patches, bump dependencies, modify Docker/CI files, or publish releases in this repository, **update this `AGENTS.md`** (the Changelog and Current State sections) before finishing your task so this file always reflects the exact state of the project.
->
-> **Mandatory Pre-Push Docker Test Rule:** Before pushing any code, dependency, or Docker/CI change to `master`, **always build the Docker image locally (`Dockerfile.ghcr`) and run a local container instance** as `1000:1000` (with temporary `/srv`, `/config`, `/database` volumes), verifying `/healthcheck.sh`, `HTTP 200` on `/`, `filebrowser.db` initialization, and clean container logs. Clean up the temporary container, volumes, and test image afterwards.
+> **Living Document & Consistency Rules:**
+> - Keep this `AGENTS.md` updated automatically whenever patches, toggles, dependencies, CI workflows, or verification tests change. It serves both as agent orientation and as a complete regeneration blueprint if the repository ever needs to be recreated from scratch.
+> - **Full-Repo Consistency Check:** Whenever renaming options, changing default toggles, or bumping package versions, search the entire repository (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `compose.yaml`, `CONTRIBUTING.md`, `docs/`) and update every stale reference before committing.
+> - **Mandatory Pre-Push Docker Test Rule:** Before pushing any code, dependency, or Docker/CI change to `master`, **always build the Docker image locally (`Dockerfile.ghcr`) and run a local container instance** as `1000:1000` (with temporary `/srv`, `/config`, `/database` volumes), verifying `/healthcheck.sh`, `HTTP 200` on `/`, `filebrowser.db` initialization, and clean container logs. Clean up the temporary container, volumes, and test image afterwards.
 
 ---
 
@@ -80,6 +81,9 @@
    - Enabled GitHub Issues, updated repo description, and added topics (`filebrowser`, `raspberry-pi`, `docker`, `arm64`, `armv7`, `golang`, `vue`, `self-hosted`).
 5. **Removed Upstream Sunset/Archive Banners**
    - Removed the admin-only `"File Browser is being archived"` card from [frontend/src/views/Settings.vue](file:///Users/mehul/projects/filebrowser/frontend/src/views/Settings.vue) and the startup `"NOTICE: File Browser is being wound down"` log lines from [cmd/root.go](file:///Users/mehul/projects/filebrowser/cmd/root.go).
+6. **Living Document & Full-Repo Consistency Check**
+   - Added Living Document & Consistency Rules to `AGENTS.md`.
+   - Updated [docs/installation.md](file:///Users/mehul/projects/filebrowser/docs/installation.md) to reference `ghcr.io/mehulboricha/filebrowser:latest` and removed the stale `s6` Docker section.
 
 ---
 
