@@ -39,7 +39,7 @@
   2. `backend` (`--platform=$BUILDPLATFORM golang:1.26-alpine`): copies `frontend/dist` for `//go:embed dist/*` ([frontend/assets.go](file:///Users/mehul/projects/filebrowser/frontend/assets.go)), cross-compiles statically (`CGO_ENABLED=0`, `GOARM=${TARGETVARIANT#v}` for `linux/arm/v7`, `-trimpath -ldflags="-s -w ..."`).
   3. `fetcher` (`alpine:3.23`): fetches `ca-certificates`, `mailcap`, `tini-static`, `JSON.sh`.
   4. Final stage (`busybox:1.37.0-musl`): sets up `user` (`1000:1000`), copies binary and `docker/common/` + `docker/alpine/` scripts, configures `HEALTHCHECK` (`/healthcheck.sh`), exposes `80`.
-- **[.github/workflows/docker-ghcr.yml](file:///Users/mehul/projects/filebrowser/.github/workflows/docker-ghcr.yml):** GitHub Actions workflow triggered on `push` to `master`, `v*` tags, and `workflow_dispatch`. Uses `qemu` + `buildx` + `GITHUB_TOKEN` (`packages: write`) to build and push `ghcr.io/mehulboricha/filebrowser` for `linux/arm64,linux/arm/v7`.
+- **[.github/workflows/docker-ghcr.yml](file:///Users/mehul/projects/filebrowser/.github/workflows/docker-ghcr.yml):** GitHub Actions workflow triggered on `push` to `master`, `v*` tags, and `workflow_dispatch`. Uses `qemu` + `buildx` + `GITHUB_TOKEN` (`packages: write`) to build and push `ghcr.io/mehulboricha/filebrowser:latest` for `linux/arm64,linux/arm/v7` (with `provenance: false`, `sbom: false`), then prunes all older GHCR package versions except the newly pushed index and its active child architecture manifests.
 
 ---
 
