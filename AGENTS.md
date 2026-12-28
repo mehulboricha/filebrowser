@@ -4,6 +4,7 @@
 > - Keep this `AGENTS.md` updated automatically whenever patches, toggles, dependencies, CI workflows, or verification tests change. It serves both as agent orientation and as a complete regeneration blueprint if the repository ever needs to be recreated from scratch.
 > - **Full-Repo Consistency Check:** Whenever renaming options, changing default toggles, or bumping package versions, search the entire repository (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `compose.yaml`, `CONTRIBUTING.md`, `docs/`) and update every stale reference before committing.
 > - **Mandatory Pre-Push Docker Test Rule:** Before pushing any code, dependency, or Docker/CI change to `master`, **always build the Docker image locally (`Dockerfile.ghcr`) and run a local container instance** as `1000:1000` (with temporary `/srv`, `/config`, `/database` volumes), verifying `/healthcheck.sh`, `HTTP 200` on `/`, `filebrowser.db` initialization, and clean container logs. Clean up the temporary container, volumes, and test image afterwards.
+> - **GHCR Multi-Arch Prune Rule:** In a multi-arch OCI index on GHCR, only the top-level index carries tags (e.g., `latest`), while per-architecture child manifests (`linux/arm64`, `linux/arm/v7`) are untagged. Never prune GHCR versions by deleting all untagged versions; always resolve `.manifests[]?.digest` via `docker buildx imagetools inspect --raw` for every retained tag, abort safely if any digest list is empty, preserve both tagged indexes and all referenced child digests, and verify every tag + child `@sha256:...` digest post-prune.
 
 ---
 

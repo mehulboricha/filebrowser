@@ -76,18 +76,68 @@ jobs:
           INDEX_DIGEST: ${{ steps.push.outputs.digest }}
           REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           IMAGE="ghcr.io/$(echo "$REPO" | tr '[:upper:]' '[:lower:]')"
-          CHILD_DIGESTS=$(docker buildx imagetools inspect --raw "${IMAGE}@${INDEX_DIGEST}" | jq -r '.manifests[]?.digest // empty')
-          KEEP_LIST=$(printf '%s\n%s\n' "$INDEX_DIGEST" "$CHILD_DIGESTS" | sort -u)
-          echo "Keeping active digests:"
+          PKG_NAME=$(basename "$REPO" | tr '[:upper:]' '[:lower:]')
+
+          # Fetch all package versions once (tagged + untagged)
+          VERSIONS_JSON=$(gh api --paginate "/user/packages/container/${PKG_NAME}/versions")
+
+          # Retain all currently tagged indexes (e.g., latest, v* semver tags) plus the newly pushed index
+          RETAINED_INDEXES=$(printf '%s\n%s\n' \
+            "$INDEX_DIGEST" \
+            "$(echo "$VERSIONS_JSON" | jq -r '.[] | select((.metadata.container.tags | length) > 0) | .name')" \
+            | sed '/^$/d' | sort -u)
+
+          # Resolve all child platform manifests referenced by every retained index
+          CHILD_DIGESTS=""
+          while IFS= read -r IDX; do
+            [ -z "$IDX" ] && continue
+            CHILDREN=$(docker buildx imagetools inspect --raw "${IMAGE}@${IDX}" | jq -r '.manifests[]?.digest // empty')
+            if [ -z "$CHILDREN" ]; then
+              echo "ERROR: Failed to resolve child manifests for ${IMAGE}@${IDX}; aborting prune safely." >&2
+              exit 1
+            fi
+            CHILD_DIGESTS="${CHILD_DIGESTS}"$'\n'"${CHILDREN}"
+          done <<< "$RETAINED_INDEXES"
+
+          KEEP_LIST=$(printf '%s\n%s\n' "$RETAINED_INDEXES" "$CHILD_DIGESTS" | sed '/^$/d' | sort -u)
+          if [ -z "$KEEP_LIST" ]; then
+            echo "ERROR: Resolved keep list is empty; aborting prune safely." >&2
+            exit 1
+          fi
+
+          echo "Keeping active digests (retained tagged indexes + child platform manifests):"
           echo "$KEEP_LIST"
 
-          PKG_NAME=$(basename "$REPO" | tr '[:upper:]' '[:lower:]')
-          gh api --paginate "/user/packages/container/${PKG_NAME}/versions" \
-            --jq '.[] | "\(.id) \(.name)"' | while read -r VID VDIGEST; do
+          echo "$VERSIONS_JSON" | jq -r '.[] | "\(.id) \(.name)"' | while read -r VID VDIGEST; do
             if echo "$KEEP_LIST" | grep -qxF "$VDIGEST"; then
               continue
             fi
-            echo "Deleting old GHCR version ${VID} (${VDIGEST})"
+            echo "Deleting orphaned GHCR version ${VID} (${VDIGEST})"
             gh api --method DELETE "/user/packages/container/${PKG_NAME}/versions/${VID}"
           done
+
+      - name: Verify GHCR multi-arch manifests (post-prune)
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/$(echo "$REPO" | tr '[:upper:]' '[:lower:]')"
+          while IFS= read -r TAG; do
+            [ -z "$TAG" ] && continue
+            echo "Verifying index ${TAG}..."
+            INDEX_RAW=$(docker buildx imagetools inspect --raw "$TAG")
+            CHILDREN=$(echo "$INDEX_RAW" | jq -r '.manifests[]?.digest // empty')
+            if [ -z "$CHILDREN" ]; then
+              echo "ERROR: No child manifests found for ${TAG}" >&2
+              exit 1
+            fi
+            while IFS= read -r CHILD; do
+              [ -z "$CHILD" ] && continue
+              echo "  Verifying child ${IMAGE}@${CHILD}..."
+              docker buildx imagetools inspect --raw "${IMAGE}@${CHILD}" >/dev/null
+            done <<< "$CHILDREN"
+          done <<< "$TAGS"
+          echo "All retained multi-arch indexes and child platform manifests verified."
