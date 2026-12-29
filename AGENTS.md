@@ -85,6 +85,10 @@
 6. **Living Document & Full-Repo Consistency Check**
    - Added Living Document & Consistency Rules to `AGENTS.md`.
    - Updated [docs/installation.md](file:///Users/mehul/projects/filebrowser/docs/installation.md) to reference `ghcr.io/mehulboricha/filebrowser:latest` and removed the stale `s6` Docker section.
+7. **Branch Protection, Dependabot PRs & Security Hardening**
+   - Enabled `master` branch protection (disallowing force pushes and deletions; requiring CI status checks `Lint Frontend`, `Test Frontend`, `Lint Backend`, `Test`, `Build` on PRs) and enabled `delete_branch_on_merge` / `allow_update_branch`.
+   - Fixed 32-bit integer truncation in [cmd/users.go](file:///Users/mehul/projects/filebrowser/cmd/users.go) (`strconv.ParseUint(arg, 10, strconv.IntSize)` for Raspberry Pi 2 `arm/v7`, resolving CodeQL `go/incorrect-integer-conversion`).
+   - Updated [frontend/package.json](file:///Users/mehul/projects/filebrowser/frontend/package.json) (`csv-parse` `^7.0.2`, `katex` `0.18.10`, `marked-katex-extension` `^5.1.13`, `@intlify/unplugin-vue-i18n` `^11.2.8`, `vite` `^8.3.7`, `terser` `^5.51.4`, `vitest` `^4.1.12`, plus `pnpm.overrides` for `@babel/core`, `cross-spawn`, `esbuild`, `rollup`, `semver`, `browserslist`, `baseline-browser-mapping`, `postcss-selector-parser`), bringing `pnpm audit --prod` to **0** vulnerabilities and superseding Dependabot PRs `#1`–`#4`.
 
 ---
 
