@@ -108,7 +108,7 @@ jobs:
           fi
 
       - name: Trivy vulnerability scan (${{ matrix.scope }})
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: filebrowser-verify:${{ matrix.scope }}
           format: table
